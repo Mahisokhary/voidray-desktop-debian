@@ -1,0 +1,26 @@
+Source: voidray
+Maintainer: Mahan Nasseri <mahisokhary@gmai.com>
+Section: net
+Priority: optional
+Build-Depends:
+	debhelper-compat (= 13),
+	dh-cmake,
+	qt6-base-dev,
+	qt6-declarative-dev,
+	qt6-svg-dev,
+	qt6-wayland,
+Standards-Version: 4.7.4.1
+Vcs-Browser: https://github.com/Mahisokhary/voidray-desktop-debian
+Vcs-Git: https://github.com/Mahisokhary/voidray-desktop-debian.git
+Homepage: https://github.com/ahbandegan/VoidRay-desktop
+Rules-Requires-Root: no
+
+Package: voidray
+Architecture: any
+Description: Privacy-focused multi-protocol VPN desktop client supporting sing-box and Xray-core
+	VoidRay Desktop client (C++20, Qt 6 / QML, sing-box & Xray-core)
+Built-Using: ${misc:Built-Using}
+Depends:
+	${shlibs:Depends},
+	${misc:Depends},
+

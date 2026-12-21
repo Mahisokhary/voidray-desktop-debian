@@ -1,0 +1,8 @@
+Files: *
+Copyright: 2026 Amirhesam Bandegan <amirhesambnd1387@gmail.com>
+License: MIT
+
+Files: debian/*
+Copyright: 2026 Mahan Nasseri <mahisokhary@gmail.com>
+License: GPL-3+
+

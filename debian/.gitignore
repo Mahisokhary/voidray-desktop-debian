@@ -1,0 +1,9 @@
+.*
+build/
+voidray.substvars
+files
+debhelper-build-stamp
+voidray/
+
+!.gitignore
+
