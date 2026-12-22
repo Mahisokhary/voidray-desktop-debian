@@ -1,6 +1,6 @@
 param(
-    [string]$Version = "1.0.0",
-    [string]$QtDir = $env:Qt6_DIR,
+    [string]$Version = "1.1.0",
+    [string]$QtDir = "",
     [switch]$SkipTests,
     [switch]$SkipInstaller
 )
@@ -15,7 +15,22 @@ $StageName  = "voidray-$Version-windows-x64"
 $StageDir   = Join-Path $DistDir $StageName
 
 if (-not $QtDir) {
-    throw "Qt6_DIR is not set. Pass -QtDir or set Qt6_DIR environment variable."
+    if ($env:QT_ROOT_DIR) {
+        $QtDir = $env:QT_ROOT_DIR
+    } elseif ($env:Qt6_DIR) {
+        $QtDir = $env:Qt6_DIR
+    } elseif ($env:Qt6_Dir) {
+        $QtDir = $env:Qt6_Dir
+    } else {
+        $foundDeploy = Get-Command windeployqt.exe -ErrorAction SilentlyContinue
+        if ($foundDeploy) {
+            $QtDir = Split-Path -Parent (Split-Path -Parent $foundDeploy.Source)
+        }
+    }
+}
+
+if (-not $QtDir) {
+    throw "Qt root directory is not set. Pass -QtDir or set QT_ROOT_DIR / Qt6_DIR environment variable."
 }
 
 $QtBin = Join-Path $QtDir "bin"
@@ -67,8 +82,7 @@ if (-not (Test-Path $ExePath)) {
     --release `
     --qmldir (Join-Path $DesktopDir "qml") `
     --no-translations `
-    --no-opengl-sw `
-    --no-system-d3d-compiler `
+    --no-compiler-runtime `
     $ExePath
 if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
 
@@ -77,6 +91,7 @@ $QtPlugins = Join-Path $QtDir "plugins"
 foreach ($pluginSpec in @(
     @{ Sub = "sqldrivers"; File = "qsqlite.dll" },
     @{ Sub = "tls";        File = "qschannelbackend.dll" },
+    @{ Sub = "tls";        File = "qcertonlybackend.dll" },
     @{ Sub = "imageformats"; File = "qsvg.dll" },
     @{ Sub = "iconengines";  File = "qsvgicon.dll" }
 )) {
@@ -86,6 +101,25 @@ foreach ($pluginSpec in @(
     if ((Test-Path $src) -and -not (Test-Path $dst)) {
         New-Item -ItemType Directory -Force -Path $dstDir | Out-Null
         Copy-Item $src $dst -Force
+    }
+}
+
+# Remove OpenSSL TLS plugin if OpenSSL runtime DLLs are not bundled so Qt always uses Windows Schannel cleanly
+$OpenSslPlugin = Join-Path (Join-Path $StageDir "tls") "qopensslbackend.dll"
+if (Test-Path $OpenSslPlugin) {
+    Remove-Item $OpenSslPlugin -Force
+}
+
+# Verify critical runtime files exist in stage directory
+foreach ($requiredRel in @(
+    "Qt6Svg.dll",
+    "sqldrivers\qsqlite.dll",
+    "tls\qschannelbackend.dll",
+    "imageformats\qsvg.dll"
+)) {
+    $reqPath = Join-Path $StageDir $requiredRel
+    if (-not (Test-Path $reqPath)) {
+        throw "Critical Windows runtime file missing from stage directory: $requiredRel"
     }
 }
 

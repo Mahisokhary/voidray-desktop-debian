@@ -13,8 +13,22 @@
 #include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
+#include <functional>
 
 namespace VoidRay {
+
+enum class DeepLinkKind {
+    None,
+    ImportConfig,
+    AddSubscription,
+    Settings,
+    Connect
+};
+
+struct DeepLinkAction {
+    DeepLinkKind kind = DeepLinkKind::None;
+    QString payload;
+};
 
 enum class ProfileSortMode {
     Default,
@@ -93,6 +107,7 @@ class VoidRayController : public QObject {
     Q_PROPERTY(QString coreInstallError READ coreInstallError NOTIFY coreInstallChanged)
     Q_PROPERTY(QString appVersionText READ appVersionText CONSTANT)
     Q_PROPERTY(QString osInfoText READ osInfoText CONSTANT)
+    Q_PROPERTY(bool isWindows READ isWindows CONSTANT)
     Q_PROPERTY(QVariantList logs READ logs NOTIFY logsChanged)
     Q_PROPERTY(int logCount READ logCount NOTIFY logsChanged)
 
@@ -173,6 +188,7 @@ public:
     QString coreInstallError() const { return m_coreInstaller.lastError(); }
     QString appVersionText() const;
     QString osInfoText() const;
+    bool isWindows() const;
     QVariantList logs() const;
     int logCount() const;
 
@@ -200,7 +216,11 @@ public:
     Q_INVOKABLE void importFromFileUrl(const QUrl& fileUrl);
     Q_INVOKABLE void addSubscription(const QString& name, const QString& url, bool autoUpdate);
     Q_INVOKABLE void refreshSubscription(const QString& subId);
+    Q_INVOKABLE void updateAllSubscriptions(bool silent = false);
     Q_INVOKABLE void deleteSubscription(const QString& subId);
+    Q_INVOKABLE bool handleDeepLink(const QString& rawUrl);
+
+    static DeepLinkAction parseDeepLink(const QString& rawUrl);
 
     Q_INVOKABLE void selectProfile(const QString& profileId);
     Q_INVOKABLE void toggleFavorite(const QString& profileId);
@@ -253,13 +273,18 @@ signals:
     void logsChanged();
     void toastMessage(const QString& message);
     void navigateToProfilesRequested();
+    void navigateToSettingsRequested();
 
 private:
     void reloadAllData();
     void rebuildProfileCaches();
     void rebuildStatsCaches();
     void refreshCoreVersion();
-    void fetchAndApplySubscription(const Subscription& sub, bool isNew);
+    void fetchAndApplySubscription(
+        const Subscription& sub,
+        bool isNew,
+        bool silent = false,
+        std::function<void(bool, int)> onDone = {});
     void ensureValidSelection();
 
     DatabaseManager m_db;
@@ -304,6 +329,8 @@ private:
     QString m_singBoxVersionText;
     QString m_xrayVersionText;
     bool m_tunCapabilityGranted = false;
+    bool m_dbReady = false;
+    bool m_hasAutoUpdatedSubs = false;
 };
 
 } // namespace VoidRay

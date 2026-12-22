@@ -28,3 +28,21 @@ ctest --test-dir build --output-on-failure
 # Launch VoidRay Desktop
 ./build/voidray
 ```
+
+## Installing on Arch Linux (AUR)
+
+```bash
+yay -S voidray
+# or
+paru -S voidray
+```
+
+Package page: https://aur.archlinux.org/packages/voidray
+
+## Repository Access
+
+This repository is **public read-only** for transparency, auditing, and building from source. Push and write access are locked to the repository owner; you are free to clone, build, or fork the project under the MIT License.
+
+## License
+
+MIT License — see [LICENSE](LICENSE).
